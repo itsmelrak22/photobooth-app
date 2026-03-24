@@ -35,3 +35,126 @@ body.is-fullscreen {
   border-color: #22c55e;
   background: rgba(34, 197, 94, 0.08);
 }
+
+/* Camera preview styles */
+.camera-preview {
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.camera-preview.active {
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.5);
+}
+
+.camera-preview .select-shot {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: auto;
+}
+
+.camera-preview:hover .select-shot {
+  opacity: 1;
+}
+
+/* Template background selector */
+#sampleBg {
+  margin: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sampleBg {
+  width: 50px;
+  height: 50px;
+  border-radius: 12px;
+  border: 3px solid rgb(247, 245, 245);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.sampleBg:hover {
+  transform: scale(1.1);
+  border-color: #22c55e;
+}
+
+/* Sticker styles */
+.sticker-drag {
+  cursor: grab;
+  user-select: none;
+  transition: transform 0.2s ease;
+}
+
+.sticker-drag:active {
+  cursor: grabbing;
+  transform: scale(1.1);
+}
+
+.sticker-drag:hover {
+  transform: scale(1.1);
+}
+
+/* Countdown overlay */
+#countdownOverlay {
+  transition: opacity 0.3s ease;
+  z-index: 1000;
+  backdrop-filter: blur(4px);
+}
+
+/* Template button styles */
+.template-option {
+  transition: all 0.2s ease;
+}
+
+.template-option.selected {
+  border-color: #6366f1;
+  background: rgba(99, 102, 241, 0.1);
+}
+
+/* Color swatch ring */
+.ring-2 {
+  box-shadow: 0 0 0 2px currentColor;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .camera-preview .select-shot {
+    opacity: 1;
+    font-size: 0.7rem;
+    padding: 0.25rem 0.5rem;
+  }
+  
+  .sampleBg {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* Animation for photo capture */
+@keyframes flash {
+  0% { opacity: 0; }
+  50% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.photo-flash {
+  animation: flash 0.2s ease;
+}
+
+/* Loading spinner for async operations */
+.spinner {
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  border-top: 3px solid #6366f1;
+  width: 24px;
+  height: 24px;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}

@@ -1,134 +1,284 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Photobooth</title>
+    <title>Photobooth Pro · Multi-Camera Studio</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <style>
+        /* Custom styles for camera selection and templates */
+        .camera-preview.active {
+            @apply ring-4 ring-indigo-500 ring-offset-2 ring-offset-slate-900;
+        }
+        .template-option {
+            @apply cursor-pointer rounded-lg border-2 border-transparent p-2 transition-all hover:scale-105;
+        }
+        .template-option.selected {
+            @apply border-indigo-500 bg-indigo-500/10;
+        }
+        .sticker {
+            @apply absolute cursor-move select-none transition-transform hover:scale-110;
+            touch-action: none;
+        }
+    </style>
 </head>
 <body class="bg-slate-950 text-white min-h-screen">
-<div class="max-w-7xl mx-auto p-4 md:p-8">
-    <header class="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-            <h1 class="text-3xl md:text-5xl font-bold">Browser Photobooth</h1>
-            <p class="text-slate-300 mt-2">Capture a photo strip with a chosen canvas and template.</p>
+    <div class="max-w-7xl mx-auto p-4 md:p-8">
+        <!-- Header with fullscreen and new multi-cam indicator -->
+        <header class="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div>
+                <h1 class="text-3xl md:text-5xl font-bold">Photobooth Pro</h1>
+                <p class="text-slate-300 mt-2">Dual camera preview · Custom templates · Print studio</p>
+            </div>
+            <div class="flex gap-3">
+                <button id="fullscreenBtn"
+                    class="bg-slate-800 hover:bg-slate-700 rounded-xl px-4 py-3 text-sm font-semibold">
+                    ⛶ Fullscreen
+                </button>
+            </div>
+        </header>
+
+        <!-- Main grid: Setup + Cameras + Live Controls -->
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <!-- === SETUP PANEL (Left Column) === -->
+            <aside class="bg-slate-900 rounded-2xl p-5 border border-slate-800 lg:col-span-1">
+                <h2 class="text-xl font-semibold mb-4">⚙️ Setup</h2>
+
+                <!-- Canvas & Strip Settings (keep existing but compact) -->
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm text-slate-300 mb-2">Canvas size</label>
+                        <select id="canvasSize" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3">
+                            <option value="1080x1920">1080×1920 (Portrait)</option>
+                            <option value="1200x1800">1200×1800 (Classic)</option>
+                            <option value="2400x3000">2400×3000 (Print)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm text-slate-300 mb-2">Photos per strip</label>
+                        <select id="photoCount" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3">
+                            <option value="2">2 photos</option>
+                            <option value="3">3 photos</option>
+                            <option value="4" selected>4 photos</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm text-slate-300 mb-2">Spacing</label>
+                        <input id="spacing" type="range" min="10" max="60" value="24" class="w-full" />
+                    </div>
+
+                    <div>
+                        <label class="block text-sm text-slate-300 mb-2">Countdown</label>
+                        <select id="countdown" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3">
+                            <option value="0">No countdown</option>
+                            <option value="3" selected>3 sec</option>
+                            <option value="5">5 sec</option>
+                        </select>
+                    </div>
+
+                    <!-- Overlay upload (unchanged) -->
+                    <div>
+                        <label class="block text-sm text-slate-300 mb-2">Overlay PNG</label>
+                        <div id="overlayDropzone" class="border-2 border-dashed border-slate-600 rounded-2xl p-4 text-sm bg-slate-950/40">
+                            <p class="font-semibold text-white">Drop PNG here</p>
+                            <input id="overlayInput" type="file" accept="image/png,image/jpeg,image/webp" class="mt-3 w-full text-sm" />
+                            <div class="mt-3 flex items-center gap-3">
+                                <label class="text-xs">Opacity</label>
+                                <input id="overlayOpacity" type="range" min="0" max="100" value="100" class="flex-1" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Main Action Buttons -->
+                    <div class="flex gap-3 pt-2">
+                        <button id="startBtn" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-black font-semibold rounded-xl py-3">
+                            ▶ Start
+                        </button>
+                        <button id="captureBtn" class="flex-1 bg-indigo-500 hover:bg-indigo-600 rounded-xl py-3 font-semibold" disabled>
+                            📸 Capture
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <button id="retakeBtn" class="bg-slate-800 hover:bg-slate-700 rounded-xl py-3" disabled>↩ Retake</button>
+                        <button id="printBtn" class="bg-cyan-500 hover:bg-cyan-600 text-black rounded-xl py-3 font-semibold" disabled>🖨️ Print</button>
+                    </div>
+
+                    <div class="flex gap-3">
+                        <button id="resetBtn" class="flex-1 bg-slate-800 hover:bg-slate-700 rounded-xl py-3">Reset</button>
+                        <button id="downloadBtn" class="flex-1 bg-fuchsia-500 hover:bg-fuchsia-600 text-black rounded-xl py-3 font-semibold" disabled>
+                            ⬇ PNG
+                        </button>
+                    </div>
+
+                    <p id="status" class="text-sm text-slate-300 mt-4">Ready. Start camera.</p>
+                </div>
+            </aside>
+
+            <!-- === CAMERA SECTION (Middle Column) === -->
+            <section class="lg:col-span-2 space-y-6">
+                <!-- Dual Camera Preview Area -->
+                <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xl font-semibold">🎥 Multi-Camera</h2>
+                        <div class="flex gap-2">
+                            <button id="addCameraBtn" class="text-sm bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded-full">
+                                + Add Camera
+                            </button>
+                            <select id="mainCameraSelect" class="text-sm bg-slate-800 border border-slate-700 rounded-lg p-1">
+                                <option value="0">Camera 1 (Main)</option>
+                                <option value="1">Camera 2</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Camera Grid -->
+                    <div id="cameraGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Camera 1 Preview -->
+                        <div class="relative aspect-video bg-black rounded-xl overflow-hidden camera-preview active" data-camera-id="0">
+                            <video id="video0" autoplay playsinline class="w-full h-full object-cover"></video>
+                            <div class="absolute bottom-2 left-2 bg-black/60 text-xs px-2 py-1 rounded-full">
+                                📹 Camera 1 <span class="text-indigo-300">(active)</span>
+                            </div>
+                            <button class="absolute top-2 right-2 bg-slate-800/80 hover:bg-slate-700 rounded-full p-1.5 text-xs select-shot" title="Use this camera for next shot">
+                                ✓ Select
+                            </button>
+                        </div>
+
+                        <!-- Camera 2 Preview -->
+                        <div class="relative aspect-video bg-black rounded-xl overflow-hidden camera-preview" data-camera-id="1">
+                            <video id="video1" autoplay playsinline class="w-full h-full object-cover"></video>
+                            <div class="absolute bottom-2 left-2 bg-black/60 text-xs px-2 py-1 rounded-full">
+                                📹 Camera 2
+                            </div>
+                            <button class="absolute top-2 right-2 bg-slate-800/80 hover:bg-slate-700 rounded-full p-1.5 text-xs select-shot">
+                                ✓ Select
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Camera Controls -->
+                    <div class="flex gap-3 mt-4">
+                        <button id="swapCamerasBtn" class="text-sm bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded-xl">
+                            🔄 Swap Views
+                        </button>
+                        <button id="mirrorToggleBtn" class="text-sm bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded-xl">
+                            Mirror: ON
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Countdown & Flash Overlay (global for active cam) -->
+                <div id="countdownOverlay" class="hidden fixed inset-0 flex items-center justify-center bg-black/70 text-white text-9xl font-black z-50 pointer-events-none">
+                    3
+                </div>
+            </section>
+
+            <!-- === QUICK TEMPLATES (Right Column) === -->
+            <aside class="bg-slate-900 rounded-2xl p-5 border border-slate-800 lg:col-span-1">
+                <h2 class="text-xl font-semibold mb-4">🎨 Templates</h2>
+
+                <!-- Template Categories (inspired by reference site) -->
+                <div class="mb-6">
+                    <label class="block text-sm text-slate-300 mb-3">Frame Color</label>
+                    <div class="flex flex-wrap gap-2">
+                        <button class="w-8 h-8 rounded-full bg-white border-2 border-slate-600 hover:scale-110 transition" data-frame="white"></button>
+                        <button class="w-8 h-8 rounded-full bg-black border-2 border-slate-600 hover:scale-110 transition" data-frame="black"></button>
+                        <button class="w-8 h-8 rounded-full bg-rose-300 border-2 border-slate-600 hover:scale-110 transition" data-frame="pastel"></button>
+                        <button class="w-8 h-8 rounded-full bg-indigo-600 border-2 border-slate-600 hover:scale-110 transition" data-frame="neon"></button>
+                        <button class="w-8 h-8 rounded-full bg-amber-700 border-2 border-slate-600 hover:scale-110 transition" data-frame="vintage"></button>
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <label class="block text-sm text-slate-300 mb-3">Photo Shape</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button class="bg-slate-800 p-2 rounded-lg text-xs hover:bg-slate-700" data-shape="square">□ Square</button>
+                        <button class="bg-slate-800 p-2 rounded-lg text-xs hover:bg-slate-700" data-shape="rounded">⬡ Rounded</button>
+                        <button class="bg-slate-800 p-2 rounded-lg text-xs hover:bg-slate-700" data-shape="circle">○ Circle</button>
+                        <button class="bg-slate-800 p-2 rounded-lg text-xs hover:bg-slate-700" data-shape="polaroid">📸 Polaroid</button>
+                        <button class="bg-slate-800 p-2 rounded-lg text-xs hover:bg-slate-700" data-shape="heart">❤️ Heart</button>
+                        <button class="bg-slate-800 p-2 rounded-lg text-xs hover:bg-slate-700" data-shape="star">⭐ Star</button>
+                    </div>
+                </div>
+
+                <!-- Stickers (drag & droppable) -->
+                <div class="mb-6">
+                    <label class="block text-sm text-slate-300 mb-3">Stickers</label>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="text-3xl cursor-grab sticker-drag" draggable="true" data-emoji="✨">✨</span>
+                        <span class="text-3xl cursor-grab sticker-drag" draggable="true" data-emoji="🎉">🎉</span>
+                        <span class="text-3xl cursor-grab sticker-drag" draggable="true" data-emoji="🌟">🌟</span>
+                        <span class="text-3xl cursor-grab sticker-drag" draggable="true" data-emoji="📸">📸</span>
+                        <span class="text-3xl cursor-grab sticker-drag" draggable="true" data-emoji="💫">💫</span>
+                        <span class="text-3xl cursor-grab sticker-drag" draggable="true" data-emoji="🎈">🎈</span>
+                    </div>
+                </div>
+
+                <!-- Logo / Text Overlay -->
+                <div class="mb-6">
+                    <label class="block text-sm text-slate-300 mb-3">Logo / Text</label>
+                    <input type="text" placeholder="Your text here" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 mb-2" id="customText" />
+                    <div class="flex gap-2">
+                        <select id="textFont" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm">
+                            <option value="Arial">Arial</option>
+                            <option value="Times">Times</option>
+                            <option value="Courier">Courier</option>
+                            <option value="Comic Sans">Comic Sans</option>
+                        </select>
+                        <input type="color" id="textColor" value="#ffffff" class="w-10 h-10 rounded" />
+                    </div>
+                </div>
+
+                <!-- Date & Time Toggles (from reference site) -->
+                <div class="flex gap-4 text-sm border-t border-slate-800 pt-4">
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" id="addDate" /> Add Date
+                    </label>
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" id="addTime" /> Add Time
+                    </label>
+                </div>
+            </aside>
         </div>
 
-        <button id="fullscreenBtn"
-                class="self-start md:self-auto bg-slate-800 hover:bg-slate-700 rounded-xl px-4 py-3 text-sm font-semibold">
-            Fullscreen
-        </button>
-    </header>
-
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Setup Panel -->
-        <aside class="bg-slate-900 rounded-2xl p-5 border border-slate-800">
-            <h2 class="text-xl font-semibold mb-4">Setup</h2>
-
-            <label class="block text-sm text-slate-300 mb-2">Canvas size</label>
-            <select id="canvasSize" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 mb-4">
-                <option value="1080x1920">1080 × 1920 (Portrait strip)</option>
-                <option value="1200x1800">1200 × 1800 (Classic strip)</option>
-                <option value="2400x3000">2400 × 3000 (Print-ready)</option>
-            </select>
-
-            <label class="block text-sm text-slate-300 mb-2">Photos per strip</label>
-            <select id="photoCount" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 mb-4">
-                <option value="2">2 photos</option>
-                <option value="3">3 photos</option>
-                <option value="4" selected>4 photos</option>
-            </select>
-
-            <label class="block text-sm text-slate-300 mb-2">Template</label>
-            <select id="template" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 mb-4">
-                <option value="classic">Classic White Border</option>
-                <option value="dark">Dark Luxury</option>
-                <option value="pastel">Pastel Fun</option>
-                <option value="neon">Neon Frame</option>
-            </select>
-
-            <label class="block text-sm text-slate-300 mb-2">Spacing</label>
-            <input id="spacing" type="range" min="10" max="60" value="24" class="w-full mb-4" />
-
-            <label class="block text-sm text-slate-300 mb-2">Countdown</label>
-            <select id="countdown" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 mb-4">
-                <option value="0">No countdown</option>
-                <option value="3" selected>3 seconds</option>
-                <option value="5">5 seconds</option>
-            </select>
-
-            <label class="block text-sm text-slate-300 mb-2">Overlay PNG</label>
-            <div id="overlayDropzone"
-                 class="border-2 border-dashed border-slate-600 rounded-2xl p-4 mb-4 text-sm text-slate-300 bg-slate-950/40">
-                <p class="font-semibold text-white">Drop PNG here</p>
-                <p class="mt-1">Or choose an overlay file</p>
-                <input id="overlayInput" type="file" accept="image/png,image/jpeg,image/webp" class="mt-3 block w-full text-sm" />
-                <div class="mt-3 flex items-center gap-3">
-                    <label class="text-xs text-slate-300">Overlay opacity</label>
-                    <input id="overlayOpacity" type="range" min="0" max="100" value="100" class="flex-1" />
+        <!-- === BOTTOM PANELS: Preview + Thumbnails === -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+            <!-- Background Template Preview -->
+            <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800">
+                <h2 class="text-xl font-semibold mb-4">🖼️ Template Preview</h2>
+                <div id="sampleBg" class="aspect-[4/5] bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center text-white/20 text-9xl">
+                    📷
                 </div>
             </div>
 
-            <div class="flex gap-3">
-                <button id="startBtn" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-black font-semibold rounded-xl py-3">
-                    Start Camera
-                </button>
-                <button id="captureBtn" class="flex-1 bg-indigo-500 hover:bg-indigo-600 rounded-xl py-3 font-semibold" disabled>
-                    Capture
-                </button>
-            </div>
-
-            <div class="mt-4 grid grid-cols-2 gap-3">
-                <button id="retakeBtn" class="bg-slate-800 hover:bg-slate-700 rounded-xl py-3" disabled>
-                    Retake Last
-                </button>
-                <button id="printBtn" class="bg-cyan-500 hover:bg-cyan-600 text-black rounded-xl py-3 font-semibold" disabled>
-                    Print
-                </button>
-            </div>
-
-            <div class="mt-4 flex gap-3">
-                <button id="resetBtn" class="flex-1 bg-slate-800 hover:bg-slate-700 rounded-xl py-3">Reset</button>
-                <button id="downloadBtn" class="flex-1 bg-fuchsia-500 hover:bg-fuchsia-600 text-black rounded-xl py-3 font-semibold" disabled>
-                    Download PNG
-                </button>
-            </div>
-
-            <p id="status" class="text-sm text-slate-300 mt-4">Choose settings, then start the camera.</p>
-        </aside>
-
-        <!-- Camera -->
-        <section class="lg:col-span-2 grid grid-cols-1 xl:grid-cols-2 gap-6">
-            <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800">
-                <h2 class="text-xl font-semibold mb-4">Camera</h2>
-                <div class="relative aspect-[4/3] bg-black rounded-2xl overflow-hidden">
-                    <video id="video" autoplay playsinline class="w-full h-full object-cover"></video>
-                    <div id="countdownOverlay"
-                         class="hidden absolute inset-0 flex items-center justify-center bg-black/45 text-white text-7xl font-black">
-                        3
-                    </div>
-                    <div class="absolute bottom-3 left-3 bg-black/60 text-white text-sm px-3 py-1 rounded-full">
-                        Live preview
+            <!-- Final Strip Preview (canvas) -->
+            <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800 lg:col-span-2">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-semibold">🖼️ Final Strip</h2>
+                    <div class="flex gap-2">
+                        <button id="applyCustomizationsBtn" class="text-sm bg-indigo-600 px-3 py-1 rounded-full">Apply All</button>
                     </div>
                 </div>
-            </div>
-
-            <div class="bg-slate-900 rounded-2xl p-4 border border-slate-800">
-                <h2 class="text-xl font-semibold mb-4">Final Strip Preview</h2>
-                <div class="bg-slate-800 rounded-2xl p-3 overflow-auto">
-                    <canvas id="resultCanvas" class="w-full h-auto rounded-xl bg-white"></canvas>
+                <div class="bg-slate-800 rounded-2xl p-3 overflow-auto flex justify-center">
+                    <canvas id="resultCanvas" class="max-w-full h-auto rounded-xl bg-white" style="max-height: 400px;"></canvas>
                 </div>
             </div>
+        </div>
+
+        <!-- Captured Photos Thumbnails -->
+        <section class="mt-8 bg-slate-900 rounded-2xl p-5 border border-slate-800">
+            <h2 class="text-xl font-semibold mb-4">📸 Captured Photos</h2>
+            <div id="thumbs" class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3"></div>
         </section>
-    </section>
 
-    <section class="mt-8 bg-slate-900 rounded-2xl p-5 border border-slate-800">
-        <h2 class="text-xl font-semibold mb-4">Captured Photos</h2>
-        <div id="thumbs" class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3"></div>
-    </section>
-</div>
+        <!-- Hidden overlay for stickers canvas (will be managed by JS) -->
+        <canvas id="stickerCanvas" class="hidden"></canvas>
+    </div>
 
-<script src="./app.js"></script>
+    <script src="./app.js"></script>
 </body>
 </html>
